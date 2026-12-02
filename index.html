@@ -497,3 +497,11 @@
   </script>
 </body>
 </html>
+const PADDLE_CLIENT_TOKEN = "test_ba176085ae2832f569cfdfe7842";
+const PADDLE_PRICE_ID = "pro_01m8v2v72gjs30jhzts86yqj3z";
+
+if (window.Paddle) {
+  window.Paddle.Initialize({
+    token: PADDLE_CLIENT_TOKEN
+  });
+}
