@@ -488,6 +488,7 @@
         return;
       }
 
+      window.Paddle.Environment.set("sandbox");
       window.Paddle.Initialize({
         token: PADDLE_CLIENT_TOKEN,
         eventCallback(event) {
