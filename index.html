@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pixel Wall — 10 Cent Canvas</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="[https://cdn.paddle.com/paddle/v2/paddle.js](https://cdn.paddle.com/paddle/v2/paddle.js)"></script>
+  <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -95,8 +95,6 @@
     .modal-actions button { flex: 1; }
     .modal-msg { font-size: 12px; color: #fbbf24; min-height: 16px; }
   </style>
-<script src="[https://cdn.paddle.com/paddle/v2/paddle.js]
-  (https://cdn.paddle.com/paddle/v2/paddle.js)"></script>
 </head>
 <body>
   <header>
@@ -138,9 +136,10 @@
   </div>
 
   <script>
-    // BURAYA KENDİ SUPABASE BİLGİLERİNİ YAZ
     const SUPABASE_URL = "https://onzeqsfpbpofxybtqozn.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_BV-9m2ACINaWf8mKv_g8JQ_H_7936Yb";
+    const PADDLE_CLIENT_TOKEN = "test_ba176085ae2832f569cfdfe7842";
+    const PADDLE_PRICE_ID = "pri_01m8v22wrb16p3sf4m09r5sqev";
 
     const GRID_SIZE = 1100;
     const PRICE_PER_PIXEL = 0.10;
@@ -445,17 +444,8 @@
         .subscribe();
     }
 
-    buyBtn.addEventListener("click", async () => {
-      if (!sb) return;
-      if (!currentUser) {
-        authMsg.textContent = "Piksel almak için önce giriş yapmalısın.";
-        authModal.classList.add("open");
-        return;
-      }
-      if (selectedMap.size < MIN_PIXELS) {
-        alert(`En az ${MIN_PIXELS} piksel ($1.00) seçmelisin.`);
-        return;
-      }
+    async function saveSelectedPixelsToSupabase() {
+      if (!sb || !currentUser) return;
 
       buyBtn.disabled = true;
       statusText.textContent = "Pikseller kaydediliyor...";
@@ -490,23 +480,26 @@
       updateBuyButton();
       statusText.textContent = `Kaydedildi (${pixelsMap.size} boyalı piksel)`;
       render();
-    });
+    }
 
-   updateBuyButton();
-    resizeCanvas();
-    initSupabase();
+    function initPaddle() {
+      if (!window.Paddle) {
+        console.error("Paddle.js yüklenemedi.");
+        return;
+      }
 
-    const PADDLE_CLIENT_TOKEN = "test_ba176085ae2832f569cfdfe7842";
-    const PADDLE_PRICE_ID = "pri_01m8v22wrb16p3sf4m09r5sqev";
-
-    if (window.Paddle) {
       window.Paddle.Initialize({
-        token: PADDLE_CLIENT_TOKEN
+        token: PADDLE_CLIENT_TOKEN,
+        eventCallback(event) {
+          if (event.name === "checkout.completed") {
+            saveSelectedPixelsToSupabase();
+          }
+        }
       });
     }
 
     function odemeyiAc(pikselAdedi) {
-      if (!window.Paddle || pikselAdedi <= 0) return;
+      if (!window.Paddle || pikselAdedi < MIN_PIXELS) return;
 
       window.Paddle.Checkout.open({
         items: [
@@ -514,9 +507,30 @@
             priceId: PADDLE_PRICE_ID,
             quantity: pikselAdedi
           }
-        ]
+        ],
+        customer: currentUser?.email ? { email: currentUser.email } : undefined
       });
     }
+
+    buyBtn.addEventListener("click", () => {
+      if (!sb) return;
+      if (!currentUser) {
+        authMsg.textContent = "Piksel almak için önce giriş yapmalısın.";
+        authModal.classList.add("open");
+        return;
+      }
+      if (selectedMap.size < MIN_PIXELS) {
+        alert(`En az ${MIN_PIXELS} piksel ($1.00) seçmelisin.`);
+        return;
+      }
+
+      odemeyiAc(selectedMap.size);
+    });
+
+    updateBuyButton();
+    resizeCanvas();
+    initSupabase();
+    initPaddle();
   </script>
 </body>
 </html>
