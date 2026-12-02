@@ -29,7 +29,7 @@
     .brand { font-weight: 700; font-size: 16px; }
     .brand span { color: #38bdf8; font-weight: 500; font-size: 13px; margin-left: 8px; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    button, input[type="text"] {
+    button, input[type="text"], input[type="email"], input[type="password"] {
       background: #252a34;
       color: #f3f4f6;
       border: 1px solid #3a4150;
@@ -43,6 +43,7 @@
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .buy-btn { background: #16a34a; border-color: #22c55e; color: #fff; }
     .buy-btn:hover:not(:disabled) { background: #15803d; }
+    .auth-btn { background: #334155; border-color: #475569; }
     .main {
       flex: 1;
       position: relative;
@@ -67,6 +68,31 @@
       line-height: 1.5;
     }
     .status { font-size: 12px; color: #9ca3af; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #1a1d24;
+      border: 1px solid #2f3646;
+      border-radius: 10px;
+      padding: 20px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal h3 { margin: 0 0 4px 0; font-size: 16px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .modal-actions button { flex: 1; }
+    .modal-msg { font-size: 12px; color: #fbbf24; min-height: 16px; }
   </style>
 </head>
 <body>
@@ -82,6 +108,9 @@
       <input id="ownerInput" type="text" placeholder="İsim veya not (opsiyonel)" maxlength="30" />
       <button id="clearSelBtn" type="button">Seçimi Temizle</button>
       <button id="buyBtn" class="buy-btn" type="button" disabled>Satın Al ($0.00)</button>
+      <span id="userBadge" class="status">Giriş yapılmadı</span>
+      <button id="openAuthBtn" class="auth-btn" type="button">Giriş / Kayıt</button>
+      <button id="logoutBtn" class="auth-btn" type="button" style="display:none;">Çıkış</button>
       <span id="statusText" class="status">Bağlanıyor...</span>
     </div>
   </header>
@@ -89,6 +118,20 @@
   <div class="main">
     <canvas id="wallCanvas"></canvas>
     <div class="hud" id="hudText">Koordinat: - , - | Seçili: 0 px | Yakınlaştırma: 1.0x</div>
+  </div>
+
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Hesap Giriş / Kayıt</h3>
+      <input id="authEmail" type="email" placeholder="E-posta adresin" />
+      <input id="authPassword" type="password" placeholder="Şifre (en az 6 karakter)" />
+      <div class="modal-actions">
+        <button id="loginBtn" class="buy-btn" type="button">Giriş Yap</button>
+        <button id="signupBtn" class="auth-btn" type="button">Kayıt Ol</button>
+      </div>
+      <button id="closeAuthBtn" type="button">Kapat</button>
+      <div id="authMsg" class="modal-msg"></div>
+    </div>
   </div>
 
   <script>
@@ -111,11 +154,23 @@
     const toolPaintBtn = document.getElementById("toolPaint");
     const clearSelBtn = document.getElementById("clearSelBtn");
 
-    let sb = null;
-    const pixelsMap = new Map();   // "x_y" -> { x, y, color, owner_name }
-    const selectedMap = new Map(); // "x_y" -> color
+    const userBadge = document.getElementById("userBadge");
+    const openAuthBtn = document.getElementById("openAuthBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const authModal = document.getElementById("authModal");
+    const closeAuthBtn = document.getElementById("closeAuthBtn");
+    const authEmail = document.getElementById("authEmail");
+    const authPassword = document.getElementById("authPassword");
+    const loginBtn = document.getElementById("loginBtn");
+    const signupBtn = document.getElementById("signupBtn");
+    const authMsg = document.getElementById("authMsg");
 
-    let mode = "pan"; // "pan" | "paint"
+    let sb = null;
+    let currentUser = null;
+    const pixelsMap = new Map();
+    const selectedMap = new Map();
+
+    let mode = "pan";
     let scale = 0.65;
     let offsetX = 40;
     let offsetY = 40;
@@ -147,6 +202,61 @@
       buyBtn.textContent = `Satın Al ($${total}) [${count}/${MIN_PIXELS} min]`;
       buyBtn.disabled = count < MIN_PIXELS;
     }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        userBadge.textContent = currentUser.email;
+        openAuthBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        userBadge.textContent = "Giriş yapılmadı";
+        openAuthBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    openAuthBtn.addEventListener("click", () => {
+      authMsg.textContent = "";
+      authModal.classList.add("open");
+    });
+
+    closeAuthBtn.addEventListener("click", () => {
+      authModal.classList.remove("open");
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      authMsg.textContent = "Giriş yapılıyor...";
+      const { error } = await sb.auth.signInWithPassword({
+        email: authEmail.value.trim(),
+        password: authPassword.value
+      });
+      if (error) {
+        authMsg.textContent = error.message;
+      } else {
+        authMsg.textContent = "";
+        authModal.classList.remove("open");
+      }
+    });
+
+    signupBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      authMsg.textContent = "Kayıt oluşturuluyor...";
+      const { error } = await sb.auth.signUp({
+        email: authEmail.value.trim(),
+        password: authPassword.value
+      });
+      if (error) {
+        authMsg.textContent = error.message;
+      } else {
+        authMsg.textContent = "Kayıt tamamlandı! E-posta onay açıksa gelen kutunu kontrol et.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      await sb.auth.signOut();
+    });
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -230,7 +340,6 @@
     function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Tuval arka planı
       ctx.fillStyle = "#1f2430";
       ctx.fillRect(offsetX, offsetY, GRID_SIZE * scale, GRID_SIZE * scale);
 
@@ -238,7 +347,6 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(offsetX, offsetY, GRID_SIZE * scale, GRID_SIZE * scale);
 
-      // Kayıtlı pikseller
       for (const p of pixelsMap.values()) {
         ctx.fillStyle = p.color;
         ctx.fillRect(
@@ -249,7 +357,6 @@
         );
       }
 
-      // Seçili pikseller
       for (const [key, col] of selectedMap.entries()) {
         const [xStr, yStr] = key.split("_");
         const x = Number(xStr);
@@ -266,7 +373,6 @@
         ctx.strokeRect(offsetX + x * scale, offsetY + y * scale, scale, scale);
       }
 
-      // Yakınlaştırıldığında ızgara çizgileri
       if (scale >= 6) {
         ctx.strokeStyle = "rgba(255,255,255,0.08)";
         ctx.lineWidth = 1;
@@ -291,7 +397,6 @@
         }
       }
 
-      // İmleç vurgusu
       if (hoverX >= 0 && hoverY >= 0 && hoverX < GRID_SIZE && hoverY < GRID_SIZE) {
         ctx.strokeStyle = "#facc15";
         ctx.lineWidth = 1.5;
@@ -300,13 +405,17 @@
     }
 
     async function initSupabase() {
-      if (SUPABASE_URL.includes("BURAYA_") || SUPABASE_ANON_KEY.includes("BURAYA_")) {
-        statusText.textContent = "Uyarı: Supabase URL ve Key girilmedi.";
-        return;
-      }
-
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       statusText.textContent = "Pikseller yükleniyor...";
+
+      const { data: sessionData } = await sb.auth.getSession();
+      currentUser = sessionData?.session?.user || null;
+      updateAuthUI();
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        currentUser = session?.user || null;
+        updateAuthUI();
+      });
 
       const { data, error } = await sb.from("pixels").select("id, x, y, color, owner_name");
       if (error) {
@@ -333,10 +442,11 @@
         .subscribe();
     }
 
-    // Test/ön-ödeme akışı: en az 10 piksel ($1.00) seçildiğinde veritabanına yazar
     buyBtn.addEventListener("click", async () => {
-      if (!sb) {
-        alert("Önce kodun üst kısmına Supabase URL ve Anahtarını girip kaydetmelisin.");
+      if (!sb) return;
+      if (!currentUser) {
+        authMsg.textContent = "Piksel almak için önce giriş yapmalısın.";
+        authModal.classList.add("open");
         return;
       }
       if (selectedMap.size < MIN_PIXELS) {
@@ -347,7 +457,7 @@
       buyBtn.disabled = true;
       statusText.textContent = "Pikseller kaydediliyor...";
 
-      const owner = ownerInput.value.trim() || null;
+      const owner = ownerInput.value.trim() || currentUser.email;
       const rows = [];
       for (const [key, color] of selectedMap.entries()) {
         const [xStr, yStr] = key.split("_");
@@ -365,7 +475,7 @@
       if (error) {
         statusText.textContent = "Kayıt hatası";
         console.error(error);
-        alert("Pikseller kaydedilirken hata oluştu. Supabase tablo ve izin ayarlarını kontrol et.");
+        alert("Pikseller kaydedilirken hata oluştu.");
         updateBuyButton();
         return;
       }
