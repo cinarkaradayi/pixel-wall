@@ -280,8 +280,14 @@
       return { gx, gy, sx, sy };
     }
 
+    function canSelectPixel(gx, gy) {
+      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return false;
+      const key = `${gx}_${gy}`;
+      return !pixelsMap.has(key);
+    }
+
     function toggleSelectAt(gx, gy) {
-      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return;
+      if (!canSelectPixel(gx, gy)) return;
       const key = `${gx}_${gy}`;
       if (selectedMap.has(key)) {
         selectedMap.delete(key);
@@ -313,7 +319,7 @@
         offsetX = sx - dragStartX;
         offsetY = sy - dragStartY;
       } else if (isDragging && mode === "paint") {
-        if (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) {
+        if (canSelectPixel(gx, gy)) {
           selectedMap.set(`${gx}_${gy}`, colorPicker.value);
           updateBuyButton();
         }
@@ -471,6 +477,8 @@
             const row = payload.new;
             if (row && row.id) {
               pixelsMap.set(row.id, row);
+              selectedMap.delete(row.id);
+              updateBuyButton();
               statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
               render();
             }
@@ -514,8 +522,10 @@
 
       for (const r of rows) {
         pixelsMap.set(r.id, r);
+        selectedMap.delete(r.id);
       }
       selectedMap.clear();
+      setMode("pan");
       updateBuyButton();
       statusText.textContent = `Kaydedildi (${pixelsMap.size} boyalı piksel)`;
       render();
