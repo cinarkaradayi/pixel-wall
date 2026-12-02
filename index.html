@@ -140,6 +140,7 @@
     const SUPABASE_ANON_KEY = "sb_publishable_BV-9m2ACINaWf8mKv_g8JQ_H_7936Yb";
     const PADDLE_CLIENT_TOKEN = "test_ba176085ae2832f569cfdfe7842";
     const PADDLE_PRICE_ID = "pri_01m8v2zwrb16p3sf4m09r5sqev";
+    const TABLE_NAME = "piksel";
 
     const GRID_SIZE = 1100;
     const PRICE_PER_PIXEL = 0.10;
@@ -201,125 +202,7 @@
     function updateBuyButton() {
       const count = selectedMap.size;
       const total = (count * PRICE_PER_PIXEL).toFixed(2);
-      buyBtn.textContent = `Satın Al ($${total}) [${count}/${MIN_PIXELS} min]`;
-      buyBtn.disabled = count < MIN_PIXELS;
-    }
-
-    function updateAuthUI() {
-      if (currentUser) {
-        userBadge.textContent = currentUser.email;
-        openAuthBtn.style.display = "none";
-        logoutBtn.style.display = "inline-block";
-      } else {
-        userBadge.textContent = "Giriş yapılmadı";
-        openAuthBtn.style.display = "inline-block";
-        logoutBtn.style.display = "none";
-      }
-    }
-
-    openAuthBtn.addEventListener("click", () => {
-      authMsg.textContent = "";
-      authModal.classList.add("open");
-    });
-
-    closeAuthBtn.addEventListener("click", () => {
-      authModal.classList.remove("open");
-    });
-
-    loginBtn.addEventListener("click", async () => {
-      if (!sb) return;
-      authMsg.textContent = "Giriş yapılıyor...";
-      const { error } = await sb.auth.signInWithPassword({
-        email: authEmail.value.trim(),
-        password: authPassword.value
-      });
-      if (error) {
-        authMsg.textContent = error.message;
-      } else {
-        authMsg.textContent = "";
-        authModal.classList.remove("open");
-      }
-    });
-
-    signupBtn.addEventListener("click", async () => {
-      if (!sb) return;
-      authMsg.textContent = "Kayıt oluşturuluyor...";
-      const { error } = await sb.auth.signUp({
-        email: authEmail.value.trim(),
-        password: authPassword.value
-      });
-      if (error) {
-        authMsg.textContent = error.message;
-      } else {
-        authMsg.textContent = "Kayıt tamamlandı! E-posta onay açıksa gelen kutunu kontrol et.";
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      if (!sb) return;
-      await sb.auth.signOut();
-    });
-
-    function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-      render();
-    }
-
-    window.addEventListener("resize", resizeCanvas);
-
-    function screenToGrid(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const sx = clientX - rect.left;
-      const sy = clientY - rect.top;
-      const gx = Math.floor((sx - offsetX) / scale);
-      const gy = Math.floor((sy - offsetY) / scale);
-      return { gx, gy, sx, sy };
-    }
-
-    function toggleSelectAt(gx, gy) {
-      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return;
-      const key = `${gx}_${gy}`;
-      if (selectedMap.has(key)) {
-        selectedMap.delete(key);
-      } else {
-        selectedMap.set(key, colorPicker.value);
-      }
-      updateBuyButton();
-    }
-
-    canvas.addEventListener("mousedown", (e) => {
-      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
-      isDragging = true;
-      dragStartX = sx - offsetX;
-      dragStartY = sy - offsetY;
-      if (mode === "pan") {
-        canvas.style.cursor = "grabbing";
-      } else if (mode === "paint") {
-        toggleSelectAt(gx, gy);
-        render();
-      }
-    });
-
-    canvas.addEventListener("mousemove", (e) => {
-      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
-      hoverX = gx;
-      hoverY = gy;
-
-      if (isDragging && mode === "pan") {
-        offsetX = sx - dragStartX;
-        offsetY = sy - dragStartY;
-      } else if (isDragging && mode === "paint") {
-        if (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) {
-          selectedMap.set(`${gx}_${gy}`, colorPicker.value);
-          updateBuyButton();
-        }
-      }
-
-      const coordText = (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE)
-        ? `${gx}, ${gy}` : "- , -";
-      hudText.textContent = `Koordinat: ${coordText} | Seçili: ${selectedMap.size} px | Yakınlaştırma: ${scale.toFixed(1)}x`;
+      buyBtn.textContent = `Satın Al ($${total}) [${count}/${MIN_PIXELS} min]`; buyBtn.disabled = count < MIN_PIXELS; }  function updateAuthUI() { if (currentUser) { userBadge.textContent = currentUser.email; openAuthBtn.style.display = "none"; logoutBtn.style.display = "inline-block"; } else { userBadge.textContent = "Giriş yapılmadı"; openAuthBtn.style.display = "inline-block"; logoutBtn.style.display = "none"; } }  openAuthBtn.addEventListener("click", () => { authMsg.textContent = ""; authModal.classList.add("open"); });  closeAuthBtn.addEventListener("click", () => { authModal.classList.remove("open"); });  loginBtn.addEventListener("click", async () => { if (!sb) return; authMsg.textContent = "Giriş yapılıyor..."; const { error } = await sb.auth.signInWithPassword({ email: authEmail.value.trim(), password: authPassword.value }); if (error) { authMsg.textContent = error.message; } else { authMsg.textContent = ""; authModal.classList.remove("open"); } });  signupBtn.addEventListener("click", async () => { if (!sb) return; authMsg.textContent = "Kayıt oluşturuluyor..."; const { error } = await sb.auth.signUp({ email: authEmail.value.trim(), password: authPassword.value }); if (error) { authMsg.textContent = error.message; } else { authMsg.textContent = "Kayıt tamamlandı! E-posta onay açıksa gelen kutunu kontrol et."; } });  logoutBtn.addEventListener("click", async () => { if (!sb) return; await sb.auth.signOut(); });  function resizeCanvas() { const rect = canvas.parentElement.getBoundingClientRect(); canvas.width = rect.width; canvas.height = rect.height; render(); }  window.addEventListener("resize", resizeCanvas);  function screenToGrid(clientX, clientY) { const rect = canvas.getBoundingClientRect(); const sx = clientX - rect.left; const sy = clientY - rect.top; const gx = Math.floor((sx - offsetX) / scale); const gy = Math.floor((sy - offsetY) / scale); return { gx, gy, sx, sy }; }  function toggleSelectAt(gx, gy) { if (gx < 0 \vert{}\vert{} gy < 0 \vert{}\vert{} gx >= GRID_SIZE \vert{}\vert{} gy >= GRID_SIZE) return; const key = `${gx}_${gy}`; if (selectedMap.has(key)) { selectedMap.delete(key); } else { selectedMap.set(key, colorPicker.value); } updateBuyButton(); }  canvas.addEventListener("mousedown", (e) => { const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY); isDragging = true; dragStartX = sx - offsetX; dragStartY = sy - offsetY; if (mode === "pan") { canvas.style.cursor = "grabbing"; } else if (mode === "paint") { toggleSelectAt(gx, gy); render(); } });  canvas.addEventListener("mousemove", (e) => { const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY); hoverX = gx; hoverY = gy;  if (isDragging && mode === "pan") { offsetX = sx - dragStartX; offsetY = sy - dragStartY; } else if (isDragging && mode === "paint") { if (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) { selectedMap.set(`${gx}_${gy}`, colorPicker.value); updateBuyButton(); } }  const coordText = (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) ? `${gx}, ${gy}` : "- , -"; hudText.textContent = `Koordinat: ${coordText} | Seçili: ${selectedMap.size} px \vert{} Yakınlaştırma: ${scale.toFixed(1)}x`;
       render();
     });
 
@@ -350,10 +233,10 @@
       ctx.strokeRect(offsetX, offsetY, GRID_SIZE * scale, GRID_SIZE * scale);
 
       for (const p of pixelsMap.values()) {
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = p.renk || p.color || "#ef4444";
         ctx.fillRect(
-          offsetX + p.x * scale,
-          offsetY + p.y * scale,
+          offsetX + Number(p.x) * scale,
+          offsetY + Number(p.y) * scale,
           Math.max(1, scale),
           Math.max(1, scale)
         );
@@ -406,6 +289,36 @@
       }
     }
 
+    async function loadAllPixels() {
+      pixelsMap.clear();
+      const pageSize = 1000;
+      let from = 0;
+
+      while (true) {
+        const { data, error } = await sb
+          .from(TABLE_NAME)
+          .select("id, x, y, renk, sahip_adi")
+          .range(from, from + pageSize - 1);
+
+        if (error) {
+          statusText.textContent = "Veritabanı okuma hatası";
+          console.error(error);
+          return false;
+        }
+
+        if (!data || data.length === 0) break;
+
+        for (const row of data) {
+          pixelsMap.set(row.id, row);
+        }
+
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
+
+      return true;
+    }
+
     async function initSupabase() {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       statusText.textContent = "Pikseller yükleniyor...";
@@ -419,25 +332,10 @@
         updateAuthUI();
       });
 
-      const { data, error } = await sb.from("pixels").select("id, x, y, color, owner_name");
-      if (error) {
-        statusText.textContent = "Veritabanı okuma hatası";
-        console.error(error);
-        return;
-      }
+      const ok = await loadAllPixels();
+      if (!ok) return;
 
-      for (const row of data) {
-        pixelsMap.set(row.id, row);
-      }
-      statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
-      render();
-
-      sb.channel("pixels-live")
-        .on("postgres_changes", { event: "*", schema: "public", table: "pixels" }, (payload) => {
-          const row = payload.new;
-          if (row && row.id) {
-            pixelsMap.set(row.id, row);
-            statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
+      statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`; render();  sb.channel("piksel-live") .on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, (payload) => { const row = payload.new; if (row && row.id) { pixelsMap.set(row.id, row); statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
             render();
           }
         })
@@ -458,13 +356,13 @@
           id: key,
           x: Number(xStr),
           y: Number(yStr),
-          color,
-          owner_name: owner,
-          updated_at: new Date().toISOString()
+          renk: color,
+          sahip_adi: owner,
+          guncellenme_tarihi: new Date().toISOString()
         });
       }
 
-      const { error } = await sb.from("pixels").upsert(rows, { onConflict: "id" });
+      const { error } = await sb.from(TABLE_NAME).upsert(rows, { onConflict: "id" });
       if (error) {
         statusText.textContent = "Kayıt hatası";
         console.error(error);
@@ -478,60 +376,4 @@
       }
       selectedMap.clear();
       updateBuyButton();
-      statusText.textContent = `Kaydedildi (${pixelsMap.size} boyalı piksel)`;
-      render();
-    }
-
-    function initPaddle() {
-      if (!window.Paddle) {
-        console.error("Paddle.js yüklenemedi.");
-        return;
-      }
-
-      window.Paddle.Environment.set("sandbox");
-      window.Paddle.Initialize({
-        token: PADDLE_CLIENT_TOKEN,
-        eventCallback(event) {
-          if (event.name === "checkout.completed") {
-            saveSelectedPixelsToSupabase();
-          }
-        }
-      });
-    }
-
-    function odemeyiAc(pikselAdedi) {
-      if (!window.Paddle || pikselAdedi < MIN_PIXELS) return;
-
-      window.Paddle.Checkout.open({
-        items: [
-          {
-            priceId: PADDLE_PRICE_ID,
-            quantity: pikselAdedi
-          }
-        ],
-        customer: currentUser?.email ? { email: currentUser.email } : undefined
-      });
-    }
-
-    buyBtn.addEventListener("click", () => {
-      if (!sb) return;
-      if (!currentUser) {
-        authMsg.textContent = "Piksel almak için önce giriş yapmalısın.";
-        authModal.classList.add("open");
-        return;
-      }
-      if (selectedMap.size < MIN_PIXELS) {
-        alert(`En az ${MIN_PIXELS} piksel ($1.00) seçmelisin.`);
-        return;
-      }
-
-      odemeyiAc(selectedMap.size);
-    });
-
-    updateBuyButton();
-    resizeCanvas();
-    initSupabase();
-    initPaddle();
-  </script>
-</body>
-</html>
+      statusText.textContent = `Kaydedildi
