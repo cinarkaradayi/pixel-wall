@@ -505,3 +505,15 @@ if (window.Paddle) {
     token: PADDLE_CLIENT_TOKEN
   });
 }
+function odemeyiAc(pikselAdedi) {
+  if (!window.Paddle || pikselAdedi <= 0) return;
+
+  window.Paddle.Checkout.open({
+    items: [
+      {
+        priceId: PADDLE_PRICE_ID,
+        quantity: pikselAdedi
+      }
+    ]
+  });
+}
