@@ -50,12 +50,13 @@
       position: relative;
       overflow: hidden;
       background: #0b0d11;
+      min-height: 400px;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
+      cursor: grab;
     }
     .hud {
       position: absolute;
@@ -112,13 +113,13 @@
       <span id="userBadge" class="status">Giriş yapılmadı</span>
       <button id="openAuthBtn" class="auth-btn" type="button">Giriş / Kayıt</button>
       <button id="logoutBtn" class="auth-btn" type="button" style="display:none;">Çıkış</button>
-      <span id="statusText" class="status">Bağlanıyor...</span>
+      <span id="statusText" class="status">Hazırlanıyor...</span>
     </div>
   </header>
 
   <div class="main">
     <canvas id="wallCanvas"></canvas>
-    <div class="hud" id="hudText">Koordinat: - , - | Seçili: 0 px | Yakınlaştırma: 1.0x</div>
+    <div class="hud" id="hudText">Koordinat: - , - | Seçili: 0 px | Yakınlaştırma: 0.7x</div>
   </div>
 
   <div id="authModal" class="modal-backdrop">
@@ -202,7 +203,125 @@
     function updateBuyButton() {
       const count = selectedMap.size;
       const total = (count * PRICE_PER_PIXEL).toFixed(2);
-      buyBtn.textContent = `Satın Al ($${total}) [${count}/${MIN_PIXELS} min]`; buyBtn.disabled = count < MIN_PIXELS; }  function updateAuthUI() { if (currentUser) { userBadge.textContent = currentUser.email; openAuthBtn.style.display = "none"; logoutBtn.style.display = "inline-block"; } else { userBadge.textContent = "Giriş yapılmadı"; openAuthBtn.style.display = "inline-block"; logoutBtn.style.display = "none"; } }  openAuthBtn.addEventListener("click", () => { authMsg.textContent = ""; authModal.classList.add("open"); });  closeAuthBtn.addEventListener("click", () => { authModal.classList.remove("open"); });  loginBtn.addEventListener("click", async () => { if (!sb) return; authMsg.textContent = "Giriş yapılıyor..."; const { error } = await sb.auth.signInWithPassword({ email: authEmail.value.trim(), password: authPassword.value }); if (error) { authMsg.textContent = error.message; } else { authMsg.textContent = ""; authModal.classList.remove("open"); } });  signupBtn.addEventListener("click", async () => { if (!sb) return; authMsg.textContent = "Kayıt oluşturuluyor..."; const { error } = await sb.auth.signUp({ email: authEmail.value.trim(), password: authPassword.value }); if (error) { authMsg.textContent = error.message; } else { authMsg.textContent = "Kayıt tamamlandı! E-posta onay açıksa gelen kutunu kontrol et."; } });  logoutBtn.addEventListener("click", async () => { if (!sb) return; await sb.auth.signOut(); });  function resizeCanvas() { const rect = canvas.parentElement.getBoundingClientRect(); canvas.width = rect.width; canvas.height = rect.height; render(); }  window.addEventListener("resize", resizeCanvas);  function screenToGrid(clientX, clientY) { const rect = canvas.getBoundingClientRect(); const sx = clientX - rect.left; const sy = clientY - rect.top; const gx = Math.floor((sx - offsetX) / scale); const gy = Math.floor((sy - offsetY) / scale); return { gx, gy, sx, sy }; }  function toggleSelectAt(gx, gy) { if (gx < 0 \vert{}\vert{} gy < 0 \vert{}\vert{} gx >= GRID_SIZE \vert{}\vert{} gy >= GRID_SIZE) return; const key = `${gx}_${gy}`; if (selectedMap.has(key)) { selectedMap.delete(key); } else { selectedMap.set(key, colorPicker.value); } updateBuyButton(); }  canvas.addEventListener("mousedown", (e) => { const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY); isDragging = true; dragStartX = sx - offsetX; dragStartY = sy - offsetY; if (mode === "pan") { canvas.style.cursor = "grabbing"; } else if (mode === "paint") { toggleSelectAt(gx, gy); render(); } });  canvas.addEventListener("mousemove", (e) => { const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY); hoverX = gx; hoverY = gy;  if (isDragging && mode === "pan") { offsetX = sx - dragStartX; offsetY = sy - dragStartY; } else if (isDragging && mode === "paint") { if (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) { selectedMap.set(`${gx}_${gy}`, colorPicker.value); updateBuyButton(); } }  const coordText = (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) ? `${gx}, ${gy}` : "- , -"; hudText.textContent = `Koordinat: ${coordText} | Seçili: ${selectedMap.size} px \vert{} Yakınlaştırma: ${scale.toFixed(1)}x`;
+      buyBtn.textContent = `Satın Al ($${total}) [${count}/${MIN_PIXELS} min]`;
+      buyBtn.disabled = count < MIN_PIXELS;
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        userBadge.textContent = currentUser.email;
+        openAuthBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        userBadge.textContent = "Giriş yapılmadı";
+        openAuthBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    openAuthBtn.addEventListener("click", () => {
+      authMsg.textContent = "";
+      authModal.classList.add("open");
+    });
+
+    closeAuthBtn.addEventListener("click", () => {
+      authModal.classList.remove("open");
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      authMsg.textContent = "Giriş yapılıyor...";
+      const { error } = await sb.auth.signInWithPassword({
+        email: authEmail.value.trim(),
+        password: authPassword.value
+      });
+      if (error) {
+        authMsg.textContent = error.message;
+      } else {
+        authMsg.textContent = "";
+        authModal.classList.remove("open");
+      }
+    });
+
+    signupBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      authMsg.textContent = "Kayıt oluşturuluyor...";
+      const { error } = await sb.auth.signUp({
+        email: authEmail.value.trim(),
+        password: authPassword.value
+      });
+      if (error) {
+        authMsg.textContent = error.message;
+      } else {
+        authMsg.textContent = "Kayıt tamamlandı! E-posta onay açıksa gelen kutunu kontrol et.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      await sb.auth.signOut();
+    });
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width));
+      canvas.height = Math.max(300, Math.floor(rect.height));
+      render();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+
+    function screenToGrid(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const gx = Math.floor((sx - offsetX) / scale);
+      const gy = Math.floor((sy - offsetY) / scale);
+      return { gx, gy, sx, sy };
+    }
+
+    function toggleSelectAt(gx, gy) {
+      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return;
+      const key = `${gx}_${gy}`;
+      if (selectedMap.has(key)) {
+        selectedMap.delete(key);
+      } else {
+        selectedMap.set(key, colorPicker.value);
+      }
+      updateBuyButton();
+    }
+
+    canvas.addEventListener("mousedown", (e) => {
+      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
+      isDragging = true;
+      dragStartX = sx - offsetX;
+      dragStartY = sy - offsetY;
+      if (mode === "pan") {
+        canvas.style.cursor = "grabbing";
+      } else if (mode === "paint") {
+        toggleSelectAt(gx, gy);
+        render();
+      }
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
+      hoverX = gx;
+      hoverY = gy;
+
+      if (isDragging && mode === "pan") {
+        offsetX = sx - dragStartX;
+        offsetY = sy - dragStartY;
+      } else if (isDragging && mode === "paint") {
+        if (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE) {
+          selectedMap.set(`${gx}_${gy}`, colorPicker.value);
+          updateBuyButton();
+        }
+      }
+
+      const coordText = (gx >= 0 && gy >= 0 && gx < GRID_SIZE && gy < GRID_SIZE)
+        ? `${gx}, ${gy}` : "- , -";
+      hudText.textContent = `Koordinat: ${coordText} | Seçili: ${selectedMap.size} px | Yakınlaştırma: ${scale.toFixed(1)}x`;
       render();
     });
 
@@ -223,6 +342,7 @@
     }, { passive: false });
 
     function render() {
+      if (!ctx) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       ctx.fillStyle = "#1f2430";
@@ -301,8 +421,7 @@
           .range(from, from + pageSize - 1);
 
         if (error) {
-          statusText.textContent = "Veritabanı okuma hatası";
-          console.error(error);
+          console.error("Supabase okuma hatası:", error);
           return false;
         }
 
@@ -320,26 +439,48 @@
     }
 
     async function initSupabase() {
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      statusText.textContent = "Pikseller yükleniyor...";
+      try {
+        if (!window.supabase) {
+          statusText.textContent = "Supabase SDK yüklenemedi";
+          return;
+        }
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        statusText.textContent = "Pikseller yükleniyor...";
 
-      const { data: sessionData } = await sb.auth.getSession();
-      currentUser = sessionData?.session?.user || null;
-      updateAuthUI();
-
-      sb.auth.onAuthStateChange((_event, session) => {
-        currentUser = session?.user || null;
+        const { data: sessionData } = await sb.auth.getSession();
+        currentUser = sessionData?.session?.user || null;
         updateAuthUI();
-      });
 
-      const ok = await loadAllPixels();
-      if (!ok) return;
+        sb.auth.onAuthStateChange((_event, session) => {
+          currentUser = session?.user || null;
+          updateAuthUI();
+        });
 
-      statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`; render();  sb.channel("piksel-live") .on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, (payload) => { const row = payload.new; if (row && row.id) { pixelsMap.set(row.id, row); statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
-            render();
-          }
-        })
-        .subscribe();
+        const ok = await loadAllPixels();
+        render();
+
+        if (!ok) {
+          statusText.textContent = "Veritabanı okuma hatası (tuval hazır)";
+          return;
+        }
+
+        statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
+
+        sb.channel("piksel-live")
+          .on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, (payload) => {
+            const row = payload.new;
+            if (row && row.id) {
+              pixelsMap.set(row.id, row);
+              statusText.textContent = `Çevrimiçi (${pixelsMap.size} boyalı piksel)`;
+              render();
+            }
+          })
+          .subscribe();
+      } catch (err) {
+        console.error("initSupabase hatası:", err);
+        statusText.textContent = "Bağlantı hatası (tuval hazır)";
+        render();
+      }
     }
 
     async function saveSelectedPixelsToSupabase() {
@@ -376,4 +517,64 @@
       }
       selectedMap.clear();
       updateBuyButton();
-      statusText.textContent = `Kaydedildi
+      statusText.textContent = `Kaydedildi (${pixelsMap.size} boyalı piksel)`;
+      render();
+    }
+
+    function initPaddle() {
+      try {
+        if (!window.Paddle) {
+          console.error("Paddle.js yüklenemedi.");
+          return;
+        }
+
+        window.Paddle.Environment.set("sandbox");
+        window.Paddle.Initialize({
+          token: PADDLE_CLIENT_TOKEN,
+          eventCallback(event) {
+            if (event.name === "checkout.completed") {
+              saveSelectedPixelsToSupabase();
+            }
+          }
+        });
+      } catch (err) {
+        console.error("initPaddle hatası:", err);
+      }
+    }
+
+    function odemeyiAc(pikselAdedi) {
+      if (!window.Paddle || pikselAdedi < MIN_PIXELS) return;
+
+      window.Paddle.Checkout.open({
+        items: [
+          {
+            priceId: PADDLE_PRICE_ID,
+            quantity: pikselAdedi
+          }
+        ],
+        customer: currentUser?.email ? { email: currentUser.email } : undefined
+      });
+    }
+
+    buyBtn.addEventListener("click", () => {
+      if (!sb) return;
+      if (!currentUser) {
+        authMsg.textContent = "Piksel almak için önce giriş yapmalısın.";
+        authModal.classList.add("open");
+        return;
+      }
+      if (selectedMap.size < MIN_PIXELS) {
+        alert(`En az ${MIN_PIXELS} piksel ($1.00) seçmelisin.`);
+        return;
+      }
+
+      odemeyiAc(selectedMap.size);
+    });
+
+    updateBuyButton();
+    resizeCanvas();
+    initSupabase();
+    initPaddle();
+  </script>
+</body>
+</html>
